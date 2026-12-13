@@ -61,6 +61,13 @@
   const bmi = (h, w) => (h && w ? +(w / Math.pow(h / 100, 2)).toFixed(1) : null);
   const bmiWord = (x) => (x < 18.5 ? 'ниже нормы' : x < 25 ? 'норма' : x < 30 ? 'выше нормы' : 'значительно выше нормы');
   const done = () => TESTS.filter((T) => S.t[T.id]).length;
+  if (S.f && S.f.about === 'Написать самому') S.f.about = 'Написать своими словами';
+  const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const brak = (m) => (m === 'нет' ? 'браков не было' : m);
+  const deti = (k, age) => (k === 'нет' ? 'детей нет' : 'детей: ' + k + (age ? ' (возраст: ' + age + ')' : ''));
+  const lc = (c) => (/^(Телефон|Электронная|Другое)/.test(c) ? c[0].toLowerCase() + c.slice(1) : c);
+  const cts = (l) => (l || []).map(lc).join(' и ');
+  const adult = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); };
 
   window.NOTE_PAGE = 'Вариант 1 «Ваша версия»';
   window.NOTE_SCREEN = () => ({ start: 'вход', consent: 'согласие', anketa: 'анкета 1', tests: 'тесты', test: 'тест: ' + (TESTS.find((T) => T.id === S.cur) || {}).name, svod: 'анкета базовая (свод)', zayavka: 'заявка на подбор', cards: 'подбор', inbox: 'вам написали' }[S.screen]);
@@ -83,7 +90,7 @@
 
     consent: () => `<div class="doc"><h2>Согласие на обработку персональных данных</h2>
       <p>Анкета содержит личные сведения. Они используются только для подбора.</p>
-      <p class="note">В настоящем сайте здесь будет полный текст согласия, составленный юристом.</p>
+      <p class="note">На готовом сайте здесь будет полный текст согласия, составленный юристом.</p>
       <label class="imp big"><input type="checkbox" checked> Я согласен(на) на обработку персональных данных</label>
       <label class="imp big"><input type="checkbox" checked> Показывать другим только то, что я отметил(а)</label></div>
       <button class="btn" data-go="anketa">Далее</button>`,
@@ -93,20 +100,20 @@
       <p class="note">* Параметр учитывается при подборе, если поставлена отметка «важно для меня».</p>
       <div class="field"><label>Имя (или никнейм)</label><input name="name" value="${esc(f.name)}" placeholder="Например, Ольга"></div>
       <div class="field"><label>Пол</label>${sel('gender', ['Женский', 'Мужской'], f.gender)}</div>
-      <div class="field"><label>День, месяц, год рождения (18+)</label><input type="date" name="birth" value="${esc(f.birth)}" max="2008-11-08"></div>
+      <div class="field"><label>День, месяц, год рождения (18+)</label><input type="date" name="birth" value="${esc(f.birth)}" max="${adult()}"></div>
       <div class="field"><label>Место рождения</label><input name="birthplace" value="${esc(f.birthplace)}" placeholder="Город"></div>
       <div class="field"><label>Религия</label>${sel('rel', RELIGION, f.rel)}${imp('rel')}</div>
       <div class="field"><label>Регион проживания (субъект РФ, 89 субъектов)</label><select name="region">${REGIONS.map(([g, l]) => `<optgroup label="${g}">${l.map((o) => `<option${o === f.region ? ' selected' : ''}>${o}</option>`).join('')}</optgroup>`).join('')}</select></div>
       <div class="field"><label>Национальность</label><input name="nat" value="${esc(f.nat)}">${imp('nat')}</div>
       <div class="field"><label>Образование — вид</label>${sel('eduKind', EDU, f.eduKind)}<label>Образование — сфера</label>${sel('eduSphere', SPHERE, f.eduSphere)}${imp('edu')}</div>
       <div class="field"><label>Род занятий, тип деятельности</label><select name="job">${JOBS.map(([j, d]) => `<option value="${j}"${j === f.job ? ' selected' : ''}>${j} (${d})</option>`).join('')}</select></div>
-      <div class="field"><label>Рост (см) и вес (кг)</label><div class="seg"><input name="height" inputmode="numeric" value="${esc(f.height)}"><input name="weight" inputmode="numeric" value="${esc(f.weight)}"></div>
+      <div class="field"><label>Рост (см) и вес (кг)</label><div class="seg"><input name="height" inputmode="numeric" value="${esc(f.height)}" placeholder="рост, см" aria-label="Рост, см"><input name="weight" inputmode="numeric" value="${esc(f.weight)}" placeholder="вес, кг" aria-label="Вес, кг"></div>
         <p class="bmi" id="bmi">${b ? `Индекс массы тела: <b>${b}</b> — ${bmiWord(b)}` : ''}</p>${imp('bmi', 'чтобы исключить нежелательные варианты, например мужчина большой, а женщина небольшого роста и худощавая, или наоборот')}</div>
       <div class="field"><label>Тип телосложения</label>${sel('body', BODY, f.body)}</div>
       <div class="field"><label>Семейный статус — количество браков</label>${sel('marriages', ['нет', '1 брак', '2 брака', '3 и более брака'], f.marriages)}
         <label>Дети</label><div class="seg">${sel('kids', ['нет', '1', '2', '3', 'более 3-х'], f.kids)}<input name="kidsAge" value="${esc(f.kidsAge)}" placeholder="возраст"></div></div>
-      <div class="field"><label>Коротко (1–2 фразы) о себе — для карточки</label>${sel('about', [...ABOUT, 'Написать самому'], f.about)}
-        <textarea name="aboutOwn" rows="2" placeholder="Своими словами" class="${f.about === 'Написать самому' ? '' : 'hide'}">${esc(f.aboutOwn)}</textarea></div>
+      <div class="field"><label>Коротко (1–2 фразы) о себе — для карточки</label>${sel('about', [...ABOUT, 'Написать своими словами'], f.about)}
+        <textarea name="aboutOwn" rows="2" placeholder="Своими словами" class="${f.about === 'Написать своими словами' ? '' : 'hide'}">${esc(f.aboutOwn)}</textarea></div>
       <div class="field"><label>Высказывание о семье — для карточки (${QUOTES.length} на выбор)</label>${sel('fam', QUOTES, f.fam)}</div>
       <div class="field"><label>Контакты для начала коммуникации — ровно 2</label><div class="checks">${CONTACTS.map((c) => `<label><input type="checkbox" data-contact="${c}"${(f.contacts || []).includes(c) ? ' checked' : ''}> ${c}</label>`).join('')}</div></div>
       <div class="field"><label>Фотографии</label><div class="photos"><div class="phbox">📷 Фото 1<br><small>с монитора, по методике — уточним с вами</small></div><div class="phbox">🖼 Фото 2<br><small>для карточки — прикрепить</small></div></div></div>
@@ -116,46 +123,46 @@
       <p class="prog">Пройдено ${done()} из 5</p>
       ${TESTS.map((T) => `<button class="test" data-test="${T.id}"><div>${T.name}<small>${T.meta}</small></div><span class="st ${S.t[T.id] ? 'ok' : 'go'}">${S.t[T.id] ? 'пройден ✓' : 'пройти →'}</span></button>${S.t[T.id] ? `<p class="res">${TESTS.find((x) => x.id === T.id).res(S.t[T.id])}${T.real ? '' : ' (пример)'}</p>` : ''}`).join('')}</div>
       <button class="btn" data-go="svod"${done() ? '' : ' disabled'}>Перейти к своду — «Анкета пользователя базовая»</button>
-      ${done() < 5 ? '<p class="note">Свод можно открыть и раньше: непройденные тесты будут отмечены.</p>' : ''}`,
+      ${!done() ? '<p class="note">Пройдите хотя бы один тест — тогда кнопка откроется.</p>' : done() < 5 ? '<p class="note">Свод можно открыть и раньше: непройденные тесты будут отмечены.</p>' : ''}`,
 
     test: () => { const T = TESTS.find((x) => x.id === S.cur), [q, a] = T.qs[S.qi];
       return `<div class="doc"><p class="q-meta">${T.name} · вопрос ${S.qi + 1} из ${T.qs.length}</p><div class="q-bar"><i style="width:${S.qi / T.qs.length * 100}%"></i></div>
         ${T.hint ? `<p class="note">${T.hint}</p>` : ''}<h3 class="q-text">${q}</h3>
         <div class="${a.length === 5 ? 'scale' : ''}">${a.map((o, k) => `<button class="q-opt" data-a="${k}">${o}</button>`).join('')}</div>
-        ${S.qi ? '<button class="q-back" data-qback>← назад</button>' : ''}
-        ${T.real ? '' : `<p class="note">В настоящем тесте ${T.meta.split(',')[0]} — ваш текст. Здесь несколько для показа.</p>`}</div>`; },
+        ${S.qi ? '<button class="q-back" data-qback>← назад</button>' : ''}<button class="btn ghost" data-go="tests">К списку тестов</button>
+        ${T.real ? '' : `<p class="note">В готовом тесте ${T.meta.split(',')[0]} — ваш текст. Здесь несколько для показа.</p>`}</div>`; },
 
     svod: () => { const f = S.f, b = bmi(+f.height, +f.weight), sg = sign(f.birth);
       const row = (k, v) => `<div class="sv"><span>${k}</span><b>${esc(v || '—')}</b></div>`;
       return `<div class="doc"><span class="stamp">Свод</span><h2>Анкета пользователя базовая</h2>
       <p class="note">Результат анкеты «Личные данные» и тестов, сведённый в одну базу. Сравнивается с данными других пользователей.</p>
       <div class="photos"><div class="phbox">📷 Фото 1<br><small>с монитора</small></div><div class="phbox ini">${esc((f.name || '?')[0])}<br><small>Фото 2 — для карточки</small></div></div>
-      ${row('Имя', f.name)}${row('Пол', f.gender)}${row('Дата рождения', f.birth && f.birth.split('-').reverse().join('.'))}${row('Место рождения', f.birthplace)}${row('Регион', f.region)}${row('Национальность', f.nat)}${row('Образование', f.eduKind + ', ' + (f.eduSphere || '').toLowerCase())}${row('Род занятий', f.job)}${row('Рост / вес', f.height + ' см / ' + f.weight + ' кг' + (b ? ' · ИМТ ' + b : ''))}${row('Телосложение', f.body)}${row('Семейный статус', 'браков: ' + f.marriages + ', детей: ' + f.kids + (f.kidsAge && f.kids !== 'нет' ? ' (' + f.kidsAge + ')' : ''))}
+      ${row('Имя', f.name)}${row('Пол', f.gender)}${row('Дата рождения', f.birth && f.birth.split('-').reverse().join('.'))}${row('Место рождения', f.birthplace)}${row('Регион', f.region)}${row('Национальность', f.nat)}${row('Образование', f.eduKind + ', ' + (f.eduSphere || '').toLowerCase())}${row('Род занятий', f.job)}${row('Рост / вес', f.height + ' см / ' + f.weight + ' кг' + (b ? ' · ИМТ ' + b : ''))}${row('Телосложение', f.body)}${row('Семейный статус', brak(f.marriages) + ', ' + deti(f.kids, f.kidsAge))}
       <h3>Результаты тестов</h3>${TESTS.map((T) => row(T.name, S.t[T.id] ? T.res(S.t[T.id]).split(': ')[1] + (T.real ? '' : ' (пример)') : 'не пройден')).join('')}
       <h3>График биоритмов</h3><p class="note">Заполняется автоматически по дате рождения — на ближайший месяц.</p>${f.birth ? bioSvg(f.birth) : ''}
       <h3>Гороскоп — раздел «семейные отношения»</h3><p class="note">Заполняется автоматически по дате рождения. Текст — образец, будет из вашей программы.</p>${sg ? `<p class="zod"><b>${sg}.</b> ${FAMILY[sg]}</p>` : ''}
-      ${row('Коротко о себе', f.about === 'Написать самому' ? f.aboutOwn : f.about)}${row('Высказывание о семье', '«' + f.fam + '»')}${row('Контакты', (f.contacts || []).join(', '))}</div>
+      ${row('Коротко о себе', f.about === 'Написать своими словами' ? f.aboutOwn : f.about)}${row('Высказывание о семье', '«' + f.fam + '»')}${row('Контакты', (f.contacts || []).join(', '))}</div>
       <h3 class="center">Так вас увидят другие</h3><p class="note center">Предпросмотр вашей карточки (образец №4)</p>
-      ${card({ num: '508000127000', name: f.name || 'Вы', fam: f.fam, year: (f.birth || '').slice(0, 4), region: f.region, nat: f.nat, job: f.job, edu: f.eduKind, status: 'браков: ' + f.marriages + ', детей: ' + f.kids, about: f.about === 'Написать самому' ? f.aboutOwn : f.about, contacts: f.contacts, show: { nat: !!S.imp.nat, edu: !!S.imp.edu } }, { total: 75, bio: 70, psy: 78, soc: 76 }, true)}
+      ${card({ num: '508000127000', name: f.name || 'Вы', fam: f.fam, year: (f.birth || '').slice(0, 4), region: f.region, nat: f.nat, job: f.job, edu: f.eduKind, status: brak(f.marriages) + ', ' + deti(f.kids, f.kidsAge), about: f.about === 'Написать своими словами' ? f.aboutOwn : f.about, contacts: f.contacts, show: { nat: !!S.imp.nat, edu: !!S.imp.edu } }, { total: 75, bio: 70, psy: 78, soc: 76 }, true)}
       <button class="btn" data-go="zayavka">Подать заявку на подбор</button>`; },
 
     zayavka: () => `<h2 class="h">Заявка на подбор</h2>
       <div class="doc"><p><b>Сколько карточек показать?</b> Не более 7.</p><div class="counts">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-count="${n}" class="${S.count === n ? 'sel' : ''}">${n}</button>`).join('')}</div>
       <p class="note">Показываем только тех, с кем совпадение больше 50%.</p></div>
       <h3 class="h">Подписка</h3><p>Подбор идёт из имеющейся базы. С расширением базы увеличивается шанс совместимости, поэтому оптимальнее подписка на период.</p>
-      ${[3, 6, 9, 12].map((m) => `<div class="plan${m === 6 ? ' best' : ''}"><b>${m} месяцев</b><span>цена — позже</span></div>`).join('')}
-      <p class="note">В макете оплаты нет: кнопка сразу показывает подбор.</p><button class="btn" data-go="cards">Показать подбор</button>`,
+      ${[3, 6, 9, 12].map((m) => `<div class="plan${m === 6 ? ' best' : ''}"><b>${m} ${plural(m, 'месяц', 'месяца', 'месяцев')}</b><span>цена — позже</span></div>`).join('')}
+      <p class="note">В макете оплаты нет: кнопка ниже сразу покажет подбор.</p><button class="btn" data-go="cards">Показать подбор</button>`,
 
     cards: () => { const L = pick();
       return `<h2 class="h">Ваш подбор</h2><p class="note">${L.length ? `Показано: ${L.length}. Только совпадение больше 50%.` : ''} Все люди выдуманные. Кому написать и кому ответить — решаете вы.</p>
       ${Object.keys(S.imp).filter((k) => S.imp[k]).length ? `<p class="note">Учтено «важно для меня»: ${Object.keys(S.imp).filter((k) => S.imp[k]).map((k) => ({ rel: 'религия', nat: 'национальность', edu: 'образование', bmi: 'рост и вес' }[k])).join(', ')}.</p>` : ''}
-      ${L.length ? L.map(({ p, m }) => card(p, m)).join('') : '<p class="doc">Пока никого больше 50% с учётом отметок «важно для меня». В настоящей базе людей будет больше.</p>'}
+      ${L.length ? L.map(({ p, m }) => card(p, m)).join('') : '<p class="doc">Пока нет никого с совпадением больше 50% с учётом отметок «важно для меня». Можно снять часть отметок в анкете. В готовой базе людей будет больше.</p>'}
       ${S.inbox !== 'gone' ? `<button class="inbox" data-go="inbox">✉ Вам написали (1)</button>` : ''}
       <button class="btn ghost" data-go="zayavka">Изменить количество</button><button class="btn ghost" data-act="reset">Начать заново</button>`; },
 
     inbox: () => { const p = writer(), m = mt(p);
-      return `<h2 class="h">Вам написали</h2>${card(p, m)}<div class="doc msg"><b>${p.name}:</b> «Здравствуйте! Увидел${p.g === D.W ? 'а' : ''} вашу карточку — у нас ${m.total}%. Давайте познакомимся?»</div>
-      ${S.inbox === 'replied' ? `<div class="doc ok">Ваш ответ отправлен. Контакты ${p.name}: ${p.contacts.join(' и ')}. <span class="note">В настоящем сайте откроется переписка или WhatsApp.</span></div>`
+      return `<h2 class="h">Вам написали</h2>${card(p, m)}<div class="doc msg"><b>${esc(p.name)}:</b> «Здравствуйте! Увидел${p.g === D.W ? 'а' : ''} вашу карточку — у нас совпадение ${m.total}%. Давайте познакомимся?»</div>
+      ${S.inbox === 'replied' ? `<div class="doc ok">Ваш ответ отправлен. ${esc(p.name)} оставил${p.g === D.W ? 'а' : ''} контакты: ${cts(p.contacts)}. <span class="note">На готовом сайте откроется переписка или WhatsApp.</span></div>`
         : `<div class="two"><button class="btn" data-act="reply">Ответить</button><button class="btn ghost" data-act="ignore">Не отвечать</button></div>`}
       <button class="btn ghost" data-go="cards">← К подбору</button>`; },
   };
@@ -181,24 +188,25 @@
     const you = S.f.name ? 'вами, ' + esc(S.f.name) + ',' : 'вами';
     return `<article class="kcard${preview ? ' prev' : ''}"><div class="k-num">${p.num}</div><div class="k-head"><div class="k-photo">${esc((p.name || '?')[0])}</div><h3>${esc(p.name)}</h3></div>
       <p class="k-phrase">Близость жизненных принципов и убеждений, совпадение базовых ценностей, психологической гибкости и физиологической гармонии с ${preview ? '(имя того, кто смотрит)' : you} составляет <b>${m.total}%</b></p>
-      <p class="k-axes">биологическая ${m.bio}% · психологическая ${m.psy}% · социальная ${m.soc}%${preview ? '' : '<br><small>биологическая и психологическая — примерные, пока нет ваших тестов</small>'}</p>
+      <p class="k-axes">биологическая ${m.bio}% · психологическая ${m.psy}% · социальная ${m.soc}%${preview ? '' : '<br><small>биологическая и психологическая — примерные: в макете они не считаются</small>'}</p>
       <div class="k-quote"><small>Ключевая фраза о семье</small>«${esc(p.fam)}»</div>
       <details><summary>Краткая информация (общие сведения) — посмотреть</summary>
         <div class="sv"><span>Год рождения</span><b>${esc(p.year)}</b></div><div class="sv"><span>Регион проживания</span><b>${esc(p.region)}</b></div>
         ${p.show.nat ? `<div class="sv"><span>Национальность*</span><b>${esc(p.nat)}</b></div>` : ''}
         <div class="sv"><span>Род занятий</span><b>${esc(p.job)}${p.jobText ? ' — ' + esc(p.jobText) : ''}</b></div>
         ${p.show.edu ? `<div class="sv"><span>Образование*</span><b>${esc(p.edu)}</b></div>` : ''}
-        <div class="sv"><span>Семейный статус</span><b>${esc(p.status || ('браков: ' + p.marriages + ', ' + p.kidsText))}</b></div>
+        <div class="sv"><span>Семейный статус</span><b>${esc(p.status || (brak(p.marriages) + ', ' + p.kidsText))}</b></div>
         <div class="sv"><span>Коротко о себе</span><b>${esc(p.about)}</b></div>
         <div class="sv"><span>Контакты для начала коммуникации</span><b>${esc((p.contacts || []).join(', '))}</b></div>
         <p class="note">* показывается, если человек разрешил.</p>
-        ${preview ? '' : (S.sent[p.name] ? `<p class="ok">Контакты ${esc(p.name)}: ${p.contacts.join(' и ')} (выдуманные). В настоящем сайте откроется WhatsApp.</p>` : `<button class="btn" data-write="${esc(p.name)}">Написать</button>`)}
+        ${preview ? '' : (S.sent[p.name] ? `<p class="ok">${esc(p.name)} оставил${p.g === D.W ? 'а' : ''} контакты: ${cts(p.contacts)} (выдуманные). На готовом сайте откроется переписка.</p>` : `<button class="btn" data-write="${esc(p.name)}">Написать</button>`)}
       </details></article>`;
   }
 
   /* ---------- анкета: сохранение на ходу ---------- */
   function afterAnketa() {
     const form = $('#anketa');
+    form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('input', (e) => {
       const el = e.target;
       if (el.name) S.f[el.name] = el.value;
@@ -207,7 +215,7 @@
         if (c.length > 2) { el.checked = false; alert('Можно выбрать только два контакта'); }
         S.f.contacts = $$('[data-contact]:checked', form).map((x) => x.dataset.contact);
       }
-      if (el.name === 'about') $('[name=aboutOwn]', form).classList.toggle('hide', el.value !== 'Написать самому');
+      if (el.name === 'about') $('[name=aboutOwn]', form).classList.toggle('hide', el.value !== 'Написать своими словами');
       if (el.name === 'height' || el.name === 'weight') { const b = bmi(+S.f.height, +S.f.weight); $('#bmi').innerHTML = b ? `Индекс массы тела: <b>${b}</b> — ${bmiWord(b)}` : ''; }
       save();
     });
@@ -226,7 +234,7 @@
     if (d.write) { S.sent[d.write] = 1; render(); const det = $$('details').find((x) => x.closest('.kcard').innerHTML.includes(d.write)); if (det) det.open = true; return; }
     if (d.act === 'reply') { S.inbox = 'replied'; return render(); }
     if (d.act === 'ignore') { S.inbox = 'gone'; return go('cards'); }
-    if (d.act === 'reset') { S = fresh(); return go('start'); }
+    if (d.act === 'reset') { if (!confirm('Начать заново? Анкета и ответы на тесты сотрутся.')) return; S = fresh(); return go('start'); }
   });
   document.addEventListener('DOMContentLoaded', render);
 })();

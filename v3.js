@@ -52,7 +52,7 @@
   window.NOTE_SCREEN = () => (S.step !== 'main' ? { start: 'вход', me: 'кто ты', match: 'подбор' }[S.step] : S.tab === 'week' ? (S.day < 7 ? 'день ' + (S.day + 1) + ' · ' + DAYS[S.day].t : 'итог недели') : S.tab === 'diary' ? 'дневник' : 'я');
 
   const nav = () => (S.step === 'main' ? `<nav class="tabs">${[['week', 'Неделя'], ['diary', 'Дневник'], ['me', 'Я']].map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav>` : '');
-  function render() { save(); $('#app').innerHTML = ({ start, me: profile, match, main }[S.step] || start)() + nav(); window.scrollTo(0, 0); }
+  function render(keep) { save(); const y = window.scrollY; $('#app').innerHTML = ({ start, me: profile, match, main }[S.step] || start)() + nav(); window.scrollTo(0, keep ? y : 0); }
 
   function start() {
     return `<section class="hero"><p class="tag">СемьЯ</p><h1>Семь дней<br>вслепую</h1>
@@ -66,8 +66,8 @@
     return `<h2>Кто ты</h2>
       <div class="field"><label>Имя — его увидят только на седьмой день</label><input data-in="name" value="${esc(P.name || '')}" placeholder="Имя"></div>
       <div class="field"><label>Ты</label>${seg('g', ['Женщина', 'Мужчина'])}</div>
-      <div class="field"><label>Год рождения</label><input data-in="year" inputmode="numeric" value="${esc(P.year || '1985')}"></div>
-      <div class="field"><label>Регион</label><input data-in="region" value="${esc(P.region || 'Тверская область')}"></div>
+      <div class="field"><label>Год рождения</label><input data-in="year" inputmode="numeric" value="${esc(P.year ?? '1985')}"></div>
+      <div class="field"><label>Регион</label><input data-in="region" value="${esc(P.region ?? 'Тверская область')}"></div>
       <div class="field"><label>Дети</label>${seg('kids', ['Нет', 'Есть'])}</div>
       <div class="field"><label>Чего точно нет</label><div class="chips2">${NO.map((o) => `<button data-no="${o}" class="${(P.no || []).includes(o) ? 'sel' : ''}">${o}</button>`).join('')}</div></div>
       <div class="field"><label>Твоя фраза о семье</label><div class="chips2 col">${QUOTES.map((o) => `<button data-set="fam" data-v="${o}" class="${P.fam === o ? 'sel' : ''}">«${o}»</button>`).join('')}</div></div>
@@ -78,7 +78,7 @@
     const p = pers();
     return `<section class="hero"><p class="tag">Твоя пара на неделю</p><h1>№${p.no}</h1>
       <p class="lead">${yrs(p.age)} · ${p.region} · ${p.kidsText}</p><blockquote>«${esc(p.fam)}»</blockquote>
-      <p>Имя и фото — в воскресенье. До этого — только ответы.</p>
+      <p>Имя и фото — на седьмой день. До этого — только ответы.</p>
       <button class="btn" data-act="start-week">Начать день 1</button></section>`;
   }
   function main() { return { week, diary, me }[S.tab](); }
@@ -94,7 +94,7 @@
     else {
       const pa = partner(i);
       body = `<h2 class="sit">${d.q}</h2><div class="vs"><div class="mine"><small>Ты</small>${d.a[S.my[i]]}</div><div class="his"><small>${name}</small>${d.a[pa]}<em>«${d.l[pa]}»</em></div></div>` +
-        (S.phase === 'reveal' ? `<p class="ask">Вы бы договорились?</p><div class="votes">${['👍', '🤷', '👎'].map((v) => `<button data-vote="${v}">${v}</button>`).join('')}</div>`
+        (S.phase === 'reveal' ? `<p class="ask">Вы бы договорились?</p><div class="votes">${[['👍', 'Да'], ['🤷', 'Может быть'], ['👎', 'Нет']].map(([v, t]) => `<button data-vote="${v}">${v}<small>${t}</small></button>`).join('')}</div>`
           : `<p class="ask">Ты: ${S.votes[i]} · ${name}: ${pVote(i)}</p><p class="score">Договорились: ${score()} из ${i + 1}</p><button class="btn" data-act="next-day">${i < 6 ? 'Следующий день' : 'Итог недели'}</button>`);
     }
     return `<div class="top"><b>День ${i + 1} из 7 · ${d.t}</b><span>${name}</span></div>${dots()}${body}`;
@@ -106,7 +106,7 @@
     else if (S.face === 'asked') face = `<p class="wait">Ты нажал${S.prof.g === 'Мужчина' ? '' : 'а'}. Ждём №${p.no}.</p><button class="btn" data-act="face-open">Перемотать: №${p.no} тоже нажал${p.g === 'm' ? '' : 'а'}</button>`;
     else face = `<div class="face"><div class="photo">${p.name[0]}</div><div><h2>Это ${p.name}</h2><p>Всю неделю ${p.g === 'm' ? 'он был' : 'она была'} №${p.no}. ${yrs(p.age)}, ${p.region}, ${p.jobText}.</p></div></div>` +
       (S.meet === 'none' ? `<p class="ask">Встретиться?</p><div class="two"><button class="btn" data-act="meet-yes">Да</button><button class="btn ghost" data-act="next-week">Нет, следующая неделя</button></div>`
-        : `<div class="plate"><b>${p.name} тоже ${p.g === 'm' ? 'согласен' : 'согласна'}.</b> Контакты: ${p.contacts.join(' и ')} (в макете выдуманные). Под венец — всё равно сам${S.prof.g === 'Мужчина' ? '' : 'а'}.</div><button class="btn ghost" data-act="next-week">Ещё одна неделя с другим человеком</button>`);
+        : `<div class="plate"><b>${p.name} тоже ${p.g === 'm' ? 'согласен' : 'согласна'}.</b> Контакты: ${p.contacts.map((c) => (/^(Телефон|Электронная почта)$/.test(c) ? c.toLowerCase() : c)).join(' и ')} (в макете выдуманные). Под венец — всё равно сам${S.prof.g === 'Мужчина' ? '' : 'а'}.</div><button class="btn ghost" data-act="next-week">Ещё одна неделя с другим человеком</button>`);
     return `<div class="top"><b>Итог недели</b><span>${faceOpen() ? p.name : '№' + p.no}</span></div>${dots()}
       <h1 class="big">${sc} из 7</h1>
       <p class="lead">${ok ? 'Вы договаривались чаще, чем нет. Это больше половины — и это уже не случайность.' : 'Честно: вы договариваетесь редко. Лицо открыть можно из любопытства, но мы бы предложили следующую неделю.'}</p>
@@ -122,10 +122,10 @@
   }
   function me() {
     const P = S.prof;
-    return `<h2>${esc(P.name || 'Я')}</h2><p class="lead">${P.g || ''}, ${P.year || ''} г. р., ${esc(P.region || '')}. Дети: ${P.kids || '—'}.</p>
-      <p>Чего точно нет: ${(P.no || []).join(', ') || 'не отмечено'}.</p><p>Фраза о семье: «${esc(P.fam || '—')}»</p>
-      <div class="plate"><b>Для проверки макета</b><br>Сейчас неделя с ${S.alt ? '«спорным»' : '«близким»'} человеком. Можно посмотреть, как выглядит неделя, где вы не сходитесь.
-      <button class="btn ghost" data-act="toggle">Показать неделю с ${S.alt ? '«близким»' : '«спорным»'} человеком</button></div>
+    return `<h2>${esc(P.name || 'Я')}</h2><p class="lead">${[P.g, P.year && P.year + ' года рождения', P.region].filter(Boolean).map(esc).join(', ')}. Дети: ${(P.kids || '—').toLowerCase()}.</p>
+      <p>Чего точно нет: ${(P.no || []).join(', ') || 'не отмечено'}.</p><p>Фраза о семье: ${P.fam ? '«' + esc(P.fam) + '»' : 'не выбрана'}.</p>
+      <div class="plate"><b>Для проверки макета</b><br>Сейчас неделя ${S.alt ? 'со «спорным»' : 'с «близким»'} человеком. Можно посмотреть, как выглядит неделя, где вы ${S.alt ? 'сходитесь' : 'не сходитесь'}.
+      <button class="btn ghost" data-act="toggle">Показать неделю ${S.alt ? 'с «близким»' : 'со «спорным»'} человеком</button></div>
       <button class="btn ghost" data-act="reset">Начать заново</button>`;
   }
 
@@ -134,13 +134,13 @@
     const t = e.target.closest('button'); if (!t || t.closest('.bug-dlg') || t.classList.contains('bug')) return;
     const ds = t.dataset;
     if (ds.tab) { S.tab = ds.tab; return render(); }
-    if (ds.set) { S.prof[ds.set] = ds.v; return render(); }
-    if (ds.no) { let n = S.prof.no || []; if (ds.no === 'ничего из этого') n = n.includes(ds.no) ? [] : [ds.no]; else { n = n.filter((x) => x !== 'ничего из этого'); n.includes(ds.no) ? n.splice(n.indexOf(ds.no), 1) : n.push(ds.no); } S.prof.no = n; return render(); }
+    if (ds.set) { S.prof[ds.set] = ds.v; return render(true); }
+    if (ds.no) { let n = S.prof.no || []; if (ds.no === 'ничего из этого') n = n.includes(ds.no) ? [] : [ds.no]; else { n = n.filter((x) => x !== 'ничего из этого'); n.includes(ds.no) ? n.splice(n.indexOf(ds.no), 1) : n.push(ds.no); } S.prof.no = n; return render(true); }
     if (ds.ans != null) { S.my[S.day] = +ds.ans; S.phase = 'sent'; return render(); }
-    if (ds.vote) { S.votes[S.day] = ds.vote; S.phase = 'voted'; return render(); }
+    if (ds.vote) { S.votes[S.day] = ds.vote; S.phase = 'voted'; return render(true); }
     const newWeek = () => { S.alt = S.alt ? 0 : 1; S.day = 0; S.phase = 'answer'; S.my = []; S.votes = []; S.face = 'none'; S.meet = 'none'; S.tab = 'week'; S.step = 'match'; S.found = false; };
     switch (ds.act) {
-      case 'go-me': S.step = 'me'; if (!S.prof.g) S.prof.g = 'Женщина'; break;
+      case 'go-me': S.step = 'me'; if (!S.prof.g) S.prof.g = 'Женщина'; if (S.prof.year == null) S.prof.year = '1985'; if (S.prof.region == null) S.prof.region = 'Тверская область'; break;
       case 'go-match': S.step = 'match'; S.found = false; break;
       case 'start-week': S.step = 'main'; S.tab = 'week'; break;
       case 'evening': S.phase = 'reveal'; break;
